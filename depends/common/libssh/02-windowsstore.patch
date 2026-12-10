@@ -8,16 +8,32 @@
      char tmp[PATH_MAX] = {0};
      char *szPath = NULL;
 
-@@ -124,6 +125,8 @@
+@@ -124,6 +125,24 @@
          return szPath;
      }
 
++#else
++    /*
++     * Windows Store (UWP) apps have no user profile folder, and libssh
++     * builds its default paths (%d/.ssh/config, %d/.ssh/known_hosts and
++     * %d/.ssh/id_*) from the home folder. Read the home folder from the
++     * HOME environment variable instead, the same way Android does.
++     * vfs.sftp sets HOME to special://home before it connects.
++     */
++    char tmp[PATH_MAX] = {0};
++    DWORD length;
++
++    length = GetEnvironmentVariableA("HOME", tmp, sizeof(tmp));
++    if (length > 0 && length < sizeof(tmp)) {
++        return strdup(tmp);
++    }
++
 +#endif
 +
      return NULL;
  }
 
-@@ -210,6 +213,7 @@
+@@ -210,6 +229,7 @@
 
  char *ssh_get_local_username(void)
  {
@@ -25,7 +41,7 @@
      DWORD size = 0;
      char *user = NULL;
      int rc;
-@@ -230,6 +234,8 @@
+@@ -230,6 +250,8 @@
      }
 
      free(user);

@@ -473,6 +473,19 @@ bool CSFTPSession::Connect(const kodi::addon::VFSUrl& url)
   }
 #endif
 
+#if defined(TARGET_WINDOWS_STORE)
+  // libssh 0.12 builds its default paths (%d/.ssh/config, %d/.ssh/known_hosts and the default
+  // keys %d/.ssh/id_*) from the home folder, which Windows Store apps don't have. The patched
+  // libssh reads the home folder from HOME instead (depends/common/libssh/02-windowsstore.patch),
+  // so point HOME at special://home. That makes %d/.ssh the same folder as SSH_OPTIONS_SSH_DIR
+  // above. Kodi does the same for libsmbclient in SMBFile.cpp. An existing HOME is left alone.
+  if (GetEnvironmentVariableA("HOME", nullptr, 0) == 0)
+  {
+    std::string homeFolder = kodi::vfs::TranslateSpecialProtocol("special://home");
+    SetEnvironmentVariableA("HOME", homeFolder.c_str());
+  }
+#endif
+
   ssh_options_set(m_session, SSH_OPTIONS_LOG_VERBOSITY, 0);
   ssh_options_set(m_session, SSH_OPTIONS_TIMEOUT, &timeout);
 
